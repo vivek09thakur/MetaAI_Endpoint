@@ -48,12 +48,14 @@ def load_env() -> None:
 
 def cookies() -> dict[str, str]:
     need = {"datr": "META_AI_DATR", "ecto_1_sess": "META_AI_ECTO_1_SESS"}
-    missing = [name for name in need.values() if not os.environ.get(name)]
+    # strip: a value pasted into a GitHub secret or a CRLF .env may carry a trailing newline / \r, which Chrome rejects as an invalid cookie
+    env = {name: (os.environ.get(name) or "").strip().strip('"').strip("'") for name in [*need.values(), "META_AI_ABRA_SESS"]}
+    missing = [name for name in need.values() if not env[name]]
     if missing:
         raise LoggedOut("These cookies are not filled in yet in .env: " + ", ".join(missing))
-    out = {cookie: os.environ[name] for cookie, name in need.items()}
-    if os.environ.get("META_AI_ABRA_SESS"):
-        out["abra_sess"] = os.environ["META_AI_ABRA_SESS"]
+    out = {cookie: env[name] for cookie, name in need.items()}
+    if env["META_AI_ABRA_SESS"]:
+        out["abra_sess"] = env["META_AI_ABRA_SESS"]
     return out
 
 
